@@ -1,4 +1,4 @@
-package com.example.bookshelf.ui.theme
+package com.example.bookshelf.ui.theme.theme
 
 import androidx.compose.ui.graphics.Color
 
