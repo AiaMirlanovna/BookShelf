@@ -1,20 +1,22 @@
 # BookShelf
 
-Reading diary and book catalog Android application built with **Kotlin** and **Jetpack Compose**.
+Читательский дневник и каталог книг на Android (`Kotlin + Jetpack Compose`). Позволяет искать книги через Open Library API, сохранять их на полку, менять статус чтения и отмечать избранное, вести заметки и оценки, переключать светлую/тёмную тему и получать напоминания о чтении.
 
-## Features
-- **Book Catalog & Search:** Search books via the Open Library API with loading, empty, error, and success states.
-- **Personal Shelf:** Save books, filter by reading status (`Хочу прочитать`, `Читаю`, `Прочитано`) or favorites, and remove books.
-- **Book Details & Notes:** View book info and cover, update reading status, rate books (1–5), and save reading notes.
-- **Settings & Reminders:** Toggle dark/light theme persisted in Preferences DataStore and trigger a background reading reminder via `WorkManager`.
+## Выбранный трек и стек
+* **Трек:** Kotlin + Jetpack Compose (Material 3, Navigation Compose).
+* **Почему выбран:** современный декларативный UI на Compose, единый язык Kotlin во всём проекте и удобная работа с реактивным состоянием (`StateFlow`, `Flow`).
+* **Архитектура:** MVVM + Repository с ручным DI-контейнером (`AppContainer`), `Preferences DataStore`, `Coil` для загрузки обложек и `WorkManager` (`ReadingReminderWorker`).
 
-## Architecture & Tech Stack
-- **UI:** Jetpack Compose, Material 3, Navigation Compose
-- **State & Architecture:** MVVM + Repository pattern, `StateFlow`
-- **Networking & Images:** Retrofit + `kotlinx.serialization`, Coil
-- **Local Persistence:** Preferences DataStore (`bookshelf_prefs`)
-- **Background Work:** `WorkManager` (`ReadingReminderWorker`)
-- **Dependency Injection:** Manual `AppContainer` initialized in `BookShelfApplication` (chosen to avoid Hilt/KSP plugin incompatibility with AGP 9.4.1 while keeping dependencies explicit and easy to maintain)
+## Используемый API
+* **Open Library Search API** (`https://openlibrary.org/search.json`) — поиск книг по запросу и получение метаданных (название, автор, год издания, идентификатор обложки для `covers.openlibrary.org`).
 
-## Testing
-Unit tests are located in `app/src/test/java/com/example/bookshelf/BookModelsTest.kt` and can be run via `./gradlew test`.
+## Скриншоты
+
+| Светлая тема | Тёмная тема |
+| :---: | :---: |
+| ![Light Mode](screenshots/light_mode.png) | ![Dark Mode](screenshots/dark_mode.png) |
+
+## Как запустить проект
+1. Клонируй репозиторий:
+   ```bash
+   git clone [https://github.com/AiaMirlanovna/BookShelf.git](https://github.com/AiaMirlanovna/BookShelf.git)

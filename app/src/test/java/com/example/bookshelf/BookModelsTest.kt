@@ -3,6 +3,7 @@ package com.example.bookshelf
 import com.example.bookshelf.domain.Book
 import com.example.bookshelf.domain.ReadingStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -42,5 +43,23 @@ class BookModelsTest {
         assertEquals(ReadingStatus.FINISHED, updated.status)
         assertEquals(true, updated.isFavorite)
         assertEquals("Frank Herbert", updated.author)
+    }
+
+    @Test
+    fun book_hasExpectedDefaults() {
+        val book = Book(
+            id = "/works/OL4W",
+            title = "1984",
+            author = "George Orwell"
+        )
+        assertEquals(ReadingStatus.WANT_TO_READ, book.status)
+        assertFalse(book.isFavorite)
+    }
+
+    @Test
+    fun readingStatus_containsExpectedEntries() {
+        val statuses = ReadingStatus.entries
+        assertEquals(true, statuses.contains(ReadingStatus.WANT_TO_READ))
+        assertEquals(true, statuses.contains(ReadingStatus.FINISHED))
     }
 }

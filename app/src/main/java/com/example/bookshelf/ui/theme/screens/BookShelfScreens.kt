@@ -69,6 +69,16 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.bookshelf.worker.ReadingReminderWorker
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.content.ContextCompat
+
+
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -184,7 +194,7 @@ fun ShelfScreen(
     onRemoveBook: (String) -> Unit
 ) {
     var selectedStatus by remember { mutableStateOf<ReadingStatus?>(null) }
-    var onlyFavorites by remember { mutableStateOf(false) }
+    var onlyFavorites by rememberSaveable { mutableStateOf(false) }
 
     val filteredBooks = remember(books, selectedStatus, onlyFavorites) {
         books.filter { book ->
@@ -239,12 +249,14 @@ fun ShelfScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            if (filteredBooks.isEmpty()) {
+            AnimatedVisibility(visible = filteredBooks.isEmpty()) {
                 EmptyStateBox(
                     title = "На полке пока пусто",
                     subtitle = "Сохрани книги из каталога, чтобы вести читательский дневник"
                 )
-            } else {
+            }
+
+            AnimatedVisibility(visible = filteredBooks.isNotEmpty()) {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
@@ -262,7 +274,6 @@ fun ShelfScreen(
         }
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookDetailsScreen(
@@ -273,8 +284,10 @@ fun BookDetailsScreen(
     onToggleFavorite: (Book) -> Unit,
     onAddNote: (String, String, Int) -> Unit
 ) {
-    var noteText by remember { mutableStateOf("") }
-    var rating by remember { mutableIntStateOf(5) }
+    var noteText by rememberSaveable { mutableStateOf("") }
+    var rating by rememberSaveable { mutableIntStateOf(5) }
+
+
 
     Scaffold(
         topBar = {
@@ -442,7 +455,19 @@ fun SettingsScreen(
     onToggleDarkTheme: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    var reminderScheduled by remember { mutableStateOf(false) }
+    var reminderScheduled by rememberSaveable { mutableStateOf(false) }
+
+    fun enqueueReminder() {
+        val request = OneTimeWorkRequestBuilder<ReadingReminderWorker>().build()
+        WorkManager.getInstance(context).enqueue(request)
+        reminderScheduled = true
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        enqueueReminder()
+    }
 
     LaunchedEffect(reminderScheduled) {
         if (reminderScheduled) {
@@ -488,7 +513,8 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = darkTheme,
-                        onCheckedChange = onToggleDarkTheme
+                        onCheckedChange = onToggleDarkTheme,
+                        modifier = Modifier.padding(start = 8.dp)
                     )
                 }
             }
@@ -505,21 +531,33 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = {
-                            val request = OneTimeWorkRequestBuilder<ReadingReminderWorker>().build()
-                            WorkManager.getInstance(context).enqueue(request)
-                            reminderScheduled = true
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    enqueueReminder()
+                                } else {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            } else {
+                                enqueueReminder()
+                            }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Проверить напоминание сейчас")
                     }
-                    if (reminderScheduled) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Задача поставлена в WorkManager — проверь уведомления!",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                    AnimatedVisibility(visible = reminderScheduled) {
+                        Column {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Задача поставлена в WorkManager — проверь уведомления!",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
@@ -624,7 +662,11 @@ private fun SavedBookCard(
 }
 
 @Composable
-private fun BookCover(coverUrl: String?, modifier: Modifier = Modifier) {
+private fun BookCover(
+    coverUrl: String?,
+    bookTitle: String? = null,
+    modifier: Modifier = Modifier
+) {
     Card(
         modifier = modifier.clip(RoundedCornerShape(8.dp)),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -632,7 +674,7 @@ private fun BookCover(coverUrl: String?, modifier: Modifier = Modifier) {
         if (coverUrl != null) {
             AsyncImage(
                 model = coverUrl,
-                contentDescription = "Обложка книги",
+                contentDescription = bookTitle?.let { "Обложка книги $it" } ?: "Обложка книги",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
